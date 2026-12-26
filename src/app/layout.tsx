@@ -13,7 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="bg-emerald-800 text-white">
           <nav className="mx-auto flex max-w-2xl items-center justify-between p-4">
-            <Link href="/" className="text-xl font-bold">আমার বইঘর</Link>
+            <Link href="/" className="text-xl font-bold">রোজা বই ডটকম</Link>
             <Link href="/cart">ঝুড়ি</Link>
           </nav>
         </header>
