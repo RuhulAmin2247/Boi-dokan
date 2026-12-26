@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import AddButton from "./add-button";
+import EditLink from "./edit-link";
 
 type Search = { q?: string; cat?: string; page?: string };
 type Props = { searchParams: Promise<Search> };
@@ -85,6 +86,7 @@ async function Shop({ searchParams }: Props) {
                 <b className="text-lg">{b.sale_price !== null ? `৳${price}` : "দাম জানতে ফোন করুন"}</b>
                 {off > 0 && <s className="ml-2 text-sm text-gray-400">৳{list}</s>}
               </div>
+              <EditLink id={b.id} />
               <div className="mt-auto">
                 {b.stock > 0 && b.sale_price !== null ? (
                   <AddButton book={{ id: b.id, title: b.title, price }} />
