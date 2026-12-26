@@ -1,26 +1,22 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  :root { color-scheme: light; }
+  body {
+    background: #f1f5f9;
+    color: #111827;
+    font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
   }
+  input, textarea { background: white; color: #111827; border-color: #94a3b8; }
+  button { background: white; border-color: #065f46; color: #065f46; cursor: pointer; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+main ul.grid > li { --ink: #064e3b; background: #d1fae5; color: #111827; border: 1px solid rgb(0 0 0 / 0.08); }
+main ul.grid > li:nth-child(6n+2) { --ink: #1e3a8a; background: #dbeafe; }
+main ul.grid > li:nth-child(6n+3) { --ink: #78350f; background: #fef3c7; }
+main ul.grid > li:nth-child(6n+4) { --ink: #831843; background: #fce7f3; }
+main ul.grid > li:nth-child(6n+5) { --ink: #4c1d95; background: #ede9fe; }
+main ul.grid > li:nth-child(6n) { --ink: #7c2d12; background: #ffedd5; }
+main ul.grid > li b { color: var(--ink); }
+main ul.grid > li .text-gray-500,
+main ul.grid > li s { color: #4b5563; }

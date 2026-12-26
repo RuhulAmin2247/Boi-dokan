@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { uploadCover } from "@/lib/cover";
 
 const fields = [
   ["title", "বইয়ের নাম"],
@@ -19,13 +20,14 @@ const fields = [
 
 const numbers = ["list_price", "sale_price", "stock"];
 
-type Form = Record<string, string>;
 type Row = Record<string, string | number | null>;
 
 export default function Books() {
   const [loggedIn, setLoggedIn] = useState(false);
-  const [form, setForm] = useState<Form>({});
+  const [form, setForm] = useState<Record<string, string>>({});
   const [editId, setEditId] = useState<number | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Row[]>([]);
   const [message, setMessage] = useState("");
@@ -38,18 +40,22 @@ export default function Books() {
 
   async function search(e: FormEvent) {
     e.preventDefault();
-    const { data } = await supabase
-      .from("books")
-      .select("*")
-      .ilike("search_text", `%${q.toLowerCase()}%`)
-      .limit(10);
+    const { data } = await supabase.from("books").select("*").ilike("search_text", `%${q.toLowerCase()}%`).limit(10);
     setResults(data ?? []);
     setMessage(data?.length ? "" : "কোনো বই পাওয়া যায়নি");
+  }
+
+  function pick(file?: File) {
+    if (!file) return;
+    setPhoto(file);
+    setPreview(URL.createObjectURL(file));
   }
 
   function edit(book: Row) {
     setEditId(Number(book.id));
     setForm(Object.fromEntries(fields.map(([key]) => [key, String(book[key] ?? "")])));
+    setPhoto(null);
+    setPreview(String(book.cover_url ?? ""));
     setResults([]);
     setMessage("");
   }
@@ -57,25 +63,31 @@ export default function Books() {
   function reset() {
     setEditId(null);
     setForm({});
+    setPhoto(null);
+    setPreview("");
   }
 
   async function save(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const row: Row = {};
-    for (const [key] of fields) {
-      if (editId && key === "stock") continue;
-      const value = (form[key] ?? "").trim();
-      if (numbers.includes(key)) row[key] = value ? Number(value) : key === "stock" ? 0 : null;
-      else row[key] = value || null;
-    }
-    const { data, error } = editId
-      ? await supabase.from("books").update(row).eq("id", editId).select("id")
-      : await supabase.from("books").insert(row).select("id");
-    if (error || !data?.length) setMessage("সংরক্ষণ হয়নি। তথ্য ও অনুমতি পরীক্ষা করুন।");
-    else {
-      setMessage("সংরক্ষণ হয়েছে");
+    setMessage("সংরক্ষণ হচ্ছে...");
+    try {
+      const row: Row = {};
+      for (const [key] of fields) {
+        if (editId && key === "stock") continue;
+        const value = (form[key] ?? "").trim();
+        if (numbers.includes(key)) row[key] = value ? Number(value) : key === "stock" ? 0 : null;
+        else row[key] = value || null;
+      }
+      if (photo) row.cover_url = await uploadCover(photo);
+      const { data, error } = editId
+        ? await supabase.from("books").update(row).eq("id", editId).select("id")
+        : await supabase.from("books").insert(row).select("id");
+      if (error || !data?.length) throw new Error();
       reset();
+      setMessage("সংরক্ষণ হয়েছে");
+    } catch {
+      setMessage("সংরক্ষণ হয়নি। তথ্য ও অনুমতি পরীক্ষা করুন।");
     }
     setBusy(false);
   }
@@ -83,6 +95,8 @@ export default function Books() {
   if (!loggedIn) {
     return <p className="p-4">আগে <Link href="/admin" className="underline">এখানে লগইন করুন</Link></p>;
   }
+
+  const photoButton = "flex-1 cursor-pointer rounded-lg border border-emerald-800 bg-white p-3 text-center text-emerald-800";
 
   return (
     <main className="mx-auto max-w-2xl p-4">
@@ -100,6 +114,19 @@ export default function Books() {
 
       <h2 className="mt-4 font-bold">{editId ? "বই সম্পাদনা" : "নতুন বই"}</h2>
       <form onSubmit={save} className="flex flex-col gap-2">
+        <span>বইয়ের ছবি (না দিলেও চলবে)</span>
+        {preview && <img src={preview} alt="" className="h-48 self-center rounded object-contain" />}
+        <div className="flex gap-2">
+          <label className={photoButton}>
+            📷 ছবি তুলুন
+            <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+          <label className={photoButton}>
+            🖼️ গ্যালারি থেকে
+            <input type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+        </div>
+
         {fields.map(([key, label]) =>
           editId && key === "stock" ? null : (
             <label key={key}>
@@ -116,7 +143,7 @@ export default function Books() {
             </label>
           )
         )}
-        <button disabled={busy} className="rounded border p-2">সংরক্ষণ করুন</button>
+        <button disabled={busy} className="rounded border p-3">সংরক্ষণ করুন</button>
         {editId && <button type="button" onClick={reset} className="underline">বাতিল</button>}
         <p>{message}</p>
       </form>
