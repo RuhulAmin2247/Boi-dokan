@@ -73,6 +73,7 @@ async function Shop({ searchParams }: Props) {
           return (
             <li key={b.id} className="flex flex-col rounded-xl bg-white p-3 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
               <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-emerald-50">
+                <a href={`/book/${b.id}`} aria-label={b.title} className="absolute inset-0 z-10" />
                 {b.cover_url ? (
                   <img src={b.cover_url} alt={b.title} loading="lazy" className="h-full w-full object-cover" />
                 ) : (
@@ -80,7 +81,7 @@ async function Shop({ searchParams }: Props) {
                 )}
                 {off > 0 && <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-1 text-xs text-white">{off}% ছাড়</span>}
               </div>
-              <b className="mt-2 line-clamp-2">{b.title}</b>
+              <a href={`/book/${b.id}`}><b className="mt-2 line-clamp-2">{b.title}</b></a>
               <span className="line-clamp-1 text-sm text-gray-500">{b.author}</span>
               <div className="my-1">
                 <b className="text-lg">{b.sale_price !== null ? `৳${price}` : "দাম জানতে ফোন করুন"}</b>
@@ -91,7 +92,7 @@ async function Shop({ searchParams }: Props) {
                 {b.stock > 0 && b.sale_price !== null ? (
                   <AddButton book={{ id: b.id, title: b.title, price }} />
                 ) : (
-                  b.stock === 0 && <span className="text-sm text-red-600">স্টক আউট</span>
+                  b.stock === 0 && <span className="text-sm text-red-600">Out of Stock</span>
                 )}
               </div>
             </li>

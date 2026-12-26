@@ -12,6 +12,7 @@ const fields = [
   ["publisher", "প্রকাশক"],
   ["isbn", "আইএসবিএন"],
   ["category", "ধরন"],
+  ["description", "Description"],
   ["list_price", "ছাপা দাম"],
   ["sale_price", "বিক্রয় দাম"],
   ["stock", "কপি সংখ্যা"],

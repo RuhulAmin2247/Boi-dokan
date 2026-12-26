@@ -17,7 +17,7 @@ export default function AddButton({ book }: { book: Omit<Item, "qty"> }) {
 
   return (
     <button onClick={add} className="rounded border px-3 py-1">
-      {added ? "ঝুড়িতে আছে (+১)" : "ঝুড়িতে নিন"}
+      {added ? "Added (+1)" : "Add to Cart"}
     </button>
   );
 }

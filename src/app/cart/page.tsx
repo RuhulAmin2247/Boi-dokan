@@ -5,17 +5,32 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Item, readCart, writeCart } from "@/lib/cart";
 
+const empty = { name: "", phone: "", district: "", area: "", address: "", note: "" };
+
 export default function Cart() {
   const [items, setItems] = useState<Item[]>([]);
-  const [form, setForm] = useState({ name: "", phone: "", address: "" });
+  const [buyNow, setBuyNow] = useState(false);
+  const [form, setForm] = useState(empty);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => setItems(readCart()), []);
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("buy"));
+    if (!id) {
+      setItems(readCart());
+      return;
+    }
+    setBuyNow(true);
+    supabase.from("books").select("id,title,sale_price,stock").eq("id", id).maybeSingle().then(({ data }) => {
+      if (data && data.stock > 0 && data.sale_price !== null) {
+        setItems([{ id: data.id, title: data.title, price: Number(data.sale_price), qty: 1 }]);
+      }
+    });
+  }, []);
 
   function update(next: Item[]) {
     setItems(next);
-    writeCart(next);
+    if (!buyNow) writeCart(next);
   }
 
   function changeQty(id: number, step: number) {
@@ -28,28 +43,34 @@ export default function Cart() {
     const phone = form.phone
       .replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))
       .replace(/\D/g, "");
+    let address = `${form.address}, Area: ${form.area}, District: ${form.district}`;
+    if (form.note) address += ` (Note: ${form.note})`;
     const { data, error } = await supabase.rpc("place_order", {
       p_name: form.name,
       p_phone: phone,
-      p_address: form.address,
+      p_address: address,
       p_items: items.map((i) => ({ book_id: i.id, qty: i.qty })),
     });
-    if (error) setMessage(error.code === "P0001" ? error.message : "অর্ডার হয়নি, আবার চেষ্টা করুন");
+    if (error) setMessage(error.code === "P0001" ? error.message : "Order failed, আবার চেষ্টা করুন");
     else {
       update([]);
-      setMessage(`অর্ডার সফল! অর্ডার নম্বর: ${data}। আমরা ফোনে নিশ্চিত করব।`);
+      setMessage(`Order successful! Order No: ${data}। আমরা phone করে confirm করব।`);
     }
     setBusy(false);
   }
 
   const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const input = (key: keyof typeof empty, label: string, required = true) => (
+    <input required={required} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={label} className="rounded border p-3" />
+  );
 
   return (
     <main className="mx-auto max-w-2xl p-4">
-      <Link href="/" className="underline">আরও বই দেখুন</Link>
-      <p className="my-3">{message}</p>
+      <Link href="/" className="underline">Continue Shopping</Link>
+      <h1 className="my-3 text-xl font-bold">{buyNow ? "Buy Now" : "Your Cart"}</h1>
+      <p className="mb-3">{message}</p>
       {items.length === 0 ? (
-        <p>ঝুড়ি খালি</p>
+        <p>No items</p>
       ) : (
         <>
           {items.map((i) => (
@@ -61,12 +82,16 @@ export default function Cart() {
               </span>
             </div>
           ))}
-          <p className="my-3 font-bold">বইয়ের মোট দাম: ৳{total} (ডেলিভারি চার্জ আলাদা)</p>
+          <p className="my-3 font-bold">Total: ৳{total} + Delivery Charge (phone-এ জানানো হবে)</p>
+          <h2 className="mb-2 font-bold">Delivery Details</h2>
           <form onSubmit={order} className="flex flex-col gap-2">
-            <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="আপনার নাম" className="rounded border p-2" />
-            <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="মোবাইল নম্বর" className="rounded border p-2" />
-            <textarea required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="পূর্ণ ঠিকানা" className="rounded border p-2" />
-            <button disabled={busy} className="rounded border p-2">অর্ডার দিন (ক্যাশ অন ডেলিভারি)</button>
+            {input("name", "Full Name")}
+            {input("phone", "Mobile Number")}
+            {input("district", "District")}
+            {input("area", "Thana / Area")}
+            {input("address", "House, Road, Village")}
+            {input("note", "Order Note (optional)", false)}
+            <button disabled={busy} className="rounded border p-3">Confirm Order (Cash on Delivery)</button>
           </form>
         </>
       )}
