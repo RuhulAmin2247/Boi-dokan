@@ -66,6 +66,8 @@ export default function Admin() {
       <div className="mb-3 flex gap-4">
         <Link href="/admin/books" className="underline">বই যোগ ও সম্পাদনা</Link>
         <Link href="/admin/orders" className="underline">অর্ডার</Link>
+        <Link href="/admin/import" className="underline">Bulk Upload</Link>
+        <Link href="/admin/import" className="underline">Bulk Upload</Link>
         <button onClick={() => supabase.auth.signOut()} className="underline">বের হন</button>
       </div>
       <form onSubmit={search} className="flex gap-2">
