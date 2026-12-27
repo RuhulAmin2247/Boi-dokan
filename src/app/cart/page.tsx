@@ -6,15 +6,19 @@ import { supabase } from "@/lib/supabase";
 import { Item, readCart, writeCart } from "@/lib/cart";
 
 const empty = { name: "", phone: "", district: "", area: "", address: "", note: "" };
+type Zone = { code: string; name: string; charge: number };
 
 export default function Cart() {
   const [items, setItems] = useState<Item[]>([]);
   const [buyNow, setBuyNow] = useState(false);
   const [form, setForm] = useState(empty);
+  const [zones, setZones] = useState<Zone[]>([]);
+  const [zone, setZone] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    supabase.from("delivery_zones").select("code,name,charge").order("charge").then(({ data }) => setZones(data ?? []));
     const id = Number(new URLSearchParams(window.location.search).get("buy"));
     if (!id) {
       setItems(readCart());
@@ -50,6 +54,7 @@ export default function Cart() {
       p_phone: phone,
       p_address: address,
       p_items: items.map((i) => ({ book_id: i.id, qty: i.qty })),
+      p_zone: zone,
     });
     if (error) setMessage(error.code === "P0001" ? error.message : "Order failed, আবার চেষ্টা করুন");
     else {
@@ -59,7 +64,8 @@ export default function Cart() {
     setBusy(false);
   }
 
-  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const charge = Number(zones.find((z) => z.code === zone)?.charge ?? 0);
   const input = (key: keyof typeof empty, label: string, required = true) => (
     <input required={required} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={label} className="rounded border p-3" />
   );
@@ -82,15 +88,25 @@ export default function Cart() {
               </span>
             </div>
           ))}
-          <p className="my-3 font-bold">Total: ৳{total} + Delivery Charge (phone-এ জানানো হবে)</p>
-          <h2 className="mb-2 font-bold">Delivery Details</h2>
+          <h2 className="mb-2 mt-4 font-bold">Delivery Details</h2>
           <form onSubmit={order} className="flex flex-col gap-2">
+            <select required value={zone} onChange={(e) => setZone(e.target.value)} className="rounded border bg-white p-3">
+              <option value="">Delivery Area বেছে নিন</option>
+              {zones.map((z) => (
+                <option key={z.code} value={z.code}>{z.name} (৳{Number(z.charge)})</option>
+              ))}
+            </select>
             {input("name", "Full Name")}
             {input("phone", "Mobile Number")}
             {input("district", "District")}
             {input("area", "Thana / Area")}
             {input("address", "House, Road, Village")}
             {input("note", "Order Note (optional)", false)}
+            <div className="my-2 rounded border bg-white p-3">
+              <p>Subtotal: ৳{subtotal}</p>
+              <p>Delivery Charge: {zone ? `৳${charge}` : "area বেছে নিন"}</p>
+              <p className="font-bold">Total: ৳{subtotal + charge}</p>
+            </div>
             <button disabled={busy} className="rounded border p-3">Confirm Order (Cash on Delivery)</button>
           </form>
         </>
